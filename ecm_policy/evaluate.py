@@ -17,6 +17,18 @@ recorded demonstration at the same step index:
   emitted binary gripper action matches the recorded gripper state
   thresholded at the joint-range midpoint.
 
+The same-index errors above score the robot against the recording at
+the same wall-clock step, so they confound *following* with *pacing*:
+a policy that legitimately runs ahead of the recording -- e.g. by
+skipping bit-identical dwell frames (M21: the LeRobot episode holds
+23 such runs) -- is penalised even though it sits exactly on the
+trajectory. The phase-aligned errors therefore score the robot
+against the demo pose at the phase the policy actually tracked, which
+isolates following from pacing. On the HDF5 demos the two agree
+closely (phase lag ~0); on the LeRobot episode they differ by the
+dwell-skip lead, and the phase-aligned error is the honest measure
+of whether the policy follows the trajectory.
+
 ``alpha = 1.0`` is the perfect-follower sanity case: the robot reaches
 each commanded pose exactly, so all errors vanish (up to ~1e-6 deg of
 float noise in the quaternion path). Smaller ``alpha`` stresses the
@@ -57,6 +69,10 @@ class LaggedFollowerResult:
     max_position_error_m: float
     mean_orientation_error_deg: float
     max_orientation_error_deg: float
+    mean_position_error_phase_aligned_m: float
+    max_position_error_phase_aligned_m: float
+    mean_orientation_error_phase_aligned_deg: float
+    max_orientation_error_phase_aligned_deg: float
     mean_phase_lag: float
     max_phase_lag: int
     final_phase: int
@@ -163,6 +179,8 @@ def evaluate_lagged_follower(
     steps = int(traj.shape[0])
     pos_errors: list[float] = []
     ori_errors: list[float] = []
+    pos_errors_aligned: list[float] = []
+    ori_errors_aligned: list[float] = []
     phase_lags: list[int] = []
     gripper_match = 0
     gripper_total = 0
@@ -191,6 +209,18 @@ def evaluate_lagged_follower(
         ori_errors.append(
             float(_quat_angle_deg(robot[:, 3:7], traj[step, :, 3:7]).mean())
         )
+        # Phase-aligned errors (M21): the robot against the demo pose
+        # at the phase the policy actually tracked. This isolates
+        # following from pacing -- a policy that skips dwell frames
+        # runs ahead of the wall-clock index but still sits on the
+        # trajectory, and the same-index errors above penalise it.
+        aligned = traj[info["phase"]]
+        pos_errors_aligned.append(
+            float(np.linalg.norm(robot[:, 0:3] - aligned[:, 0:3], axis=-1).mean())
+        )
+        ori_errors_aligned.append(
+            float(_quat_angle_deg(robot[:, 3:7], aligned[:, 3:7]).mean())
+        )
         phase_lags.append(int(step - info["phase"]))
         if gripper_pos is not None:
             # Compare against the recorded gripper state at the CURRENT
@@ -209,6 +239,8 @@ def evaluate_lagged_follower(
 
     pos = np.asarray(pos_errors)
     ori = np.asarray(ori_errors)
+    pos_aligned = np.asarray(pos_errors_aligned)
+    ori_aligned = np.asarray(ori_errors_aligned)
     lag = np.asarray(phase_lags, dtype=np.int64)
     return LaggedFollowerResult(
         demo=demo,
@@ -218,6 +250,10 @@ def evaluate_lagged_follower(
         max_position_error_m=float(pos.max()),
         mean_orientation_error_deg=float(ori.mean()),
         max_orientation_error_deg=float(ori.max()),
+        mean_position_error_phase_aligned_m=float(pos_aligned.mean()),
+        max_position_error_phase_aligned_m=float(pos_aligned.max()),
+        mean_orientation_error_phase_aligned_deg=float(ori_aligned.mean()),
+        max_orientation_error_phase_aligned_deg=float(ori_aligned.max()),
         mean_phase_lag=float(lag.mean()),
         max_phase_lag=int(lag.max()),
         final_phase=int(core.phase),

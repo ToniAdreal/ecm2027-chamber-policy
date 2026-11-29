@@ -36,6 +36,7 @@ except ImportError:  # pragma: no cover - venv python without protobuf
     _PROTOBUF_AVAILABLE = False
     pb = None
 
+from ecm_policy.core import ReplayFollowCore  # noqa: E402
 from ecm_policy.multidemo import MultiDemoCore  # noqa: E402
 from ecm_policy.trajectory import load_ee_poses_npz, load_gripper_pos_npz  # noqa: E402
 
@@ -270,6 +271,38 @@ class GrpcClientTests(unittest.TestCase):
         np.testing.assert_array_equal(action19[16:19], [0.0, 0.0, 0.0])
         with self.assertRaises(ValueError):
             core_action_to_19(np.zeros(19, dtype=np.float32))
+
+    def test_wire_action_carries_xyzw_quats(self):
+        # M21 quat-order pin: stored demo quats are IsaacLab (w, x, y, z)
+        # (starter decoupled_wbc_action.py:261); the official 19-dim
+        # interface wants (x, y, z, w) (starter README: actions
+        # "[x,y,z,qx,qy,qz,qw]"). The full path -- core built with
+        # action_quat_order="xyzw" (as ChamberGrpcPolicy does) through
+        # core_action_to_19 -- must emit the rolled quat on the wire.
+        wxyz = np.array([0.5, 0.5, 0.5, 0.5])  # already unit norm
+        traj = np.zeros((1, 2, 7), dtype=np.float64)
+        traj[0, 0, 0:3] = [0.1, 0.2, 0.3]
+        traj[0, 0, 3:7] = wxyz
+        traj[0, 1, 0:3] = [0.4, 0.5, 0.6]
+        traj[0, 1, 3:7] = wxyz
+        core = ReplayFollowCore(
+            traj, lookahead=0, action_quat_order="xyzw"
+        )
+        core.reset()
+        action19 = core_action_to_19(core.predict())
+        self.assertEqual(action19.shape, (19,))
+        np.testing.assert_allclose(
+            action19[3:7], wxyz[[1, 2, 3, 0]], atol=1e-6
+        )
+        np.testing.assert_allclose(
+            action19[10:14], wxyz[[1, 2, 3, 0]], atol=1e-6
+        )
+        # And the default (legacy) core order emits wxyz unchanged.
+        legacy = ReplayFollowCore(traj, lookahead=0)
+        legacy.reset()
+        np.testing.assert_allclose(
+            legacy.predict()[3:7], wxyz, atol=1e-6
+        )
 
     def test_validate_action_19_rejects(self):
         good = np.zeros(19, dtype=np.float32)

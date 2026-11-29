@@ -7,7 +7,7 @@ stats.json reproduces exactly for observation.state: True (min diff 0.0, max dif
 stats.json reproduces exactly for action: True (min diff 0.0, max diff 0.0).
 
 Action is 20-dim, state 77-dim; both quaternions unit-norm on all 7023 frames (left 0.999999965-1.000000090, right 0.999999960-1.000000111); layout [pos(3)+quat(4)] x 2 arms + gripper(2) + base(4) matches our 20-dim legacy action. Gripper left values [1.0] (constant), right [-1.0, 1.0]; base mean ~0, std [0.226, 0.223, 0.31, 0.329]. Timestamp dt median 0.033333 s (30 Hz); frame_index contiguous: True.
-State: 30 of 77 columns behave like joint angles (|x| > 3, up to ~2*pi); state semantics otherwise unresolved (info.json names are null). Quat component order: unresolved (wxyz vs xyzw not distinguishable from data).
+State: 30 of 77 columns behave like joint angles (|x| > 3, up to ~2*pi); state semantics otherwise unresolved (info.json names are null). Quat component order: wxyz (pinned M21 by code provenance: starter decoupled_wbc_action.py:261 states IsaacLab uses wxyz for the 20-dim action quats; the direct rest-pose comparison vs HDF5 bundles is non-discriminating, see evaluation/lerobot_follow.md).
 
 Rest-pose comparison (LeRobot first frame vs our 9 demo bundles, L2 on EE position):
 - demo_0_ee_poses (7471 steps): left 0.8406 m, right 0.4088 m.

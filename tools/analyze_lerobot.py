@@ -18,8 +18,11 @@ replay-follow policy can consume it:
   frame, gripper columns are binary, base columns are small velocities.
   The layout is [left pos(3) + quat(4), right pos(3) + quat(4),
   gripper(2), base(4)], matching our 20-dim legacy action. The quat
-  component order (wxyz vs xyzw) cannot be resolved from the data
-  alone and is recorded as open.
+  component order is ``(w, x, y, z)``, pinned in M21 by code provenance
+  (starter ``decoupled_wbc_action.py:261``: "IsaacLab uses wxyz");
+  the direct rest-pose comparison against HDF5 bundles cannot
+  discriminate the order (different recording), see
+  ``evaluation/lerobot_follow.md``.
 * Metadata honesty: ``meta/stats.json`` min/max reproduce EXACTLY
   (diff 0.0) from the downloaded parquet for state and action.
 * Rest-pose comparison: the LeRobot episode's first-frame action EE
@@ -195,7 +198,11 @@ def action_layout(parquet_path):
         "first_frame_right_pos": [float(v) for v in action[0, 7:10]],
         "state_joint_like_columns": joint_like,
         "state_joint_like_count": len(joint_like),
-        "quat_order": "unresolved (wxyz vs xyzw not distinguishable from data)",
+        "quat_order": "wxyz (pinned M21 by code provenance: starter "
+        "decoupled_wbc_action.py:261 states IsaacLab uses wxyz for the "
+        "20-dim action quats; the direct rest-pose comparison vs HDF5 "
+        "bundles is non-discriminating, see "
+        "evaluation/lerobot_follow.md)",
     }
 
 

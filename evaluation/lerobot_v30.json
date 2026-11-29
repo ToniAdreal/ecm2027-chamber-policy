@@ -201,7 +201,7 @@
       56
     ],
     "state_joint_like_count": 30,
-    "quat_order": "unresolved (wxyz vs xyzw not distinguishable from data)"
+    "quat_order": "wxyz (pinned M21 by code provenance: starter decoupled_wbc_action.py:261 states IsaacLab uses wxyz for the 20-dim action quats; the direct rest-pose comparison vs HDF5 bundles is non-discriminating, see evaluation/lerobot_follow.md)"
   },
   "rest_pose_comparison": {
     "demo_0_ee_poses": {

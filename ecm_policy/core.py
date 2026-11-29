@@ -43,9 +43,10 @@ convention follows the starter repo's Galbot config
 close press is inverted to ``-1.0`` before the env action vector, i.e.
 in the emitted action ``< 0`` closes and ``>= 0`` opens. Arm pose
 quaternions are emitted in Isaac Lab's native ``(w, x, y, z)`` order by
-default; set ``action_quat_order="xyzw"`` to reorder on output if the
-official validator publishes a different convention (the official Docker
-service schema was still unpublished as of 2026-10-31).
+default; set ``action_quat_order="xyzw"`` to reorder on output for the
+official 19-dim gRPC interface, which uses ``(x, y, z, w)`` (pinned M21
+-- see ``ecm_policy/lerobot.py`` for the evidence chain; the gRPC client
+builds the core with ``action_quat_order="xyzw"``).
 
 Known v1 limitations, stated plainly: Batch 1 demos carry no gripper
 channel, so on those demos the grippers never change state and
@@ -334,7 +335,22 @@ class ReplayFollowCore:
         stop = min(self.num_steps, start + self.phase_window)
         window = self._traj[start:stop, :, 0:3]
         dist = np.linalg.norm(window - ee_pos[None, :, :], axis=-1).mean(axis=-1)
-        tracked = start + int(np.argmin(dist))
+        # Tie-break (M21): when several window poses are at the same
+        # minimal distance, take the LATEST such index, not the first.
+        # Recordings can hold bit-identical consecutive poses (the
+        # LeRobot v30 episode has 23 such runs, longest 11 steps); with
+        # a first-tie rule the tracker anchors to the run's first index
+        # and the lookahead target stays inside the same run, so the
+        # robot never moves and the phase deadlocks there forever --
+        # even though the recording moves on. Taking the latest tied
+        # index steps the target past the run and breaks the deadlock.
+        # Exact ties are the only case this changes: all 9 HDF5 demo
+        # bundles have zero bit-identical consecutive poses, so every
+        # earlier sweep number is unaffected (re-verified by re-running
+        # the M14 robust sweep, see evaluation/lerobot_follow.md).
+        best = float(np.min(dist))
+        tied = np.nonzero(dist == best)[0]
+        tracked = start + int(tied[-1])
         if self.phase_advance_cap is not None:
             tracked = min(tracked, start + self.phase_advance_cap)
         return tracked

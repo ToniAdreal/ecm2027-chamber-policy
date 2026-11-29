@@ -78,6 +78,31 @@ class CoreWithSyntheticTrajectoryTests(unittest.TestCase):
         for _ in range(15):
             action = core.predict()
         self.assertEqual(core.phase, 9)
+
+    def test_phase_tracker_advances_past_identical_pose_run(self):
+        # M21: recordings can hold bit-identical consecutive poses
+        # (LeRobot v30 episode: 23 runs, longest 11 steps). With a
+        # first-tie rule the tracker anchors to the run's first index
+        # and the lookahead target stays inside the run, so the robot
+        # never moves and the phase deadlocks. The tracker must take
+        # the latest tied index, stepping the target past the run.
+        traj = synthetic_trajectory(10)
+        # Steps 3, 4, 5 are bit-identical poses (a 3-step dwell).
+        traj[4] = traj[3]
+        traj[5] = traj[3]
+        core = ReplayFollowCore(traj, lookahead=2, phase_advance_cap=4)
+        core.reset()
+        # Drive the robot exactly along the demo (perfect follower).
+        robot = traj[0].copy()
+        for _ in range(10):
+            action, _info = core.predict_with_info(
+                {"eef_pos": robot[:, 0:3]}
+            )
+            commanded = action[:14].reshape(2, 7)
+            robot = commanded.copy()
+        # Without the tie-break the phase deadlocks at 3; with it the
+        # rollout reaches the last pose.
+        self.assertEqual(core.phase, 9)
         np.testing.assert_allclose(action[0:3], traj[9, 0, 0:3], atol=1e-6)
 
     def test_actions_dim_16_drops_wheels(self):
