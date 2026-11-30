@@ -112,7 +112,7 @@ def test_evaluation_is_deterministic() -> None:
 
 def test_all_demos_evaluate_cleanly_at_perfect_follow() -> None:
     results = evaluate_all_demos(DATA_DIR, alphas=(1.0,))
-    assert len(results) == 9
+    assert len(results) == 10
     names = {r.demo for r in results}
     assert names == {
         "demo_0",
@@ -124,6 +124,8 @@ def test_all_demos_evaluate_cleanly_at_perfect_follow() -> None:
         "demo_b3_0",
         "demo_b3_1",
         "demo_b3_2",
+
+        "demo_b4_0",
     }
     for r in results:
         assert np.isfinite(r.mean_position_error_m)
@@ -131,7 +133,7 @@ def test_all_demos_evaluate_cleanly_at_perfect_follow() -> None:
         assert r.mean_position_error_m == pytest.approx(0.0, abs=1e-9)
         assert r.max_phase_lag == 0
         assert r.final_phase == r.steps - 1
-        if r.demo.startswith(("demo_b2", "demo_b3")):
+        if r.demo.startswith(("demo_b2", "demo_b3", "demo_b4")):
             assert r.gripper_agreement is not None
             assert r.gripper_agreement > 0.99
         else:

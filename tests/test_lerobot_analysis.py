@@ -270,7 +270,7 @@ class RealDataTests(unittest.TestCase):
         report = analyze(self.api_path, self.episode_dir,
                          PACKAGE_ROOT / "data")
         comp = report["rest_pose_comparison"]
-        self.assertEqual(len(comp), 9)
+        self.assertEqual(len(comp), 10)
         for name, entry in comp.items():
             self.assertGreater(entry["left_l2"], 0.01,
                                f"{name} unexpectedly matches")

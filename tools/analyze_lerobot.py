@@ -300,15 +300,16 @@ def render_markdown(report):
         f"(info.json names are null). Quat component order: "
         f"{layout['quat_order']}.")
     lines.append("")
-    lines.append("Rest-pose comparison (LeRobot first frame vs our 9 demo "
-                "bundles, L2 on EE position):")
+    n_demos = len(report["rest_pose_comparison"])
+    lines.append("Rest-pose comparison (LeRobot first frame vs our "
+                f"{n_demos} demo bundles, L2 on EE position):")
     for name, comp in report["rest_pose_comparison"].items():
         lines.append(
             f"- {name} ({comp['steps']} steps): left "
             f"{comp['left_l2']:.4f} m, right {comp['right_l2']:.4f} m.")
     lines.append("")
     lines.append("No bundle matches: the LeRobot episode is a different "
-                "recording (different anchor) from all 9 integrated demos, "
+                f"recording (different anchor) from all {n_demos} integrated demos, "
                 "so LeRobot episodes cannot be dropped into our bundles "
                 "as-is; the action layout does match our 20-dim legacy "
                 "action, so a LeRobot-fed replay-follow variant is "
