@@ -112,7 +112,7 @@ def test_evaluation_is_deterministic() -> None:
 
 def test_all_demos_evaluate_cleanly_at_perfect_follow() -> None:
     results = evaluate_all_demos(DATA_DIR, alphas=(1.0,))
-    assert len(results) == 10
+    assert len(results) == 11
     names = {r.demo for r in results}
     assert names == {
         "demo_0",
@@ -126,6 +126,7 @@ def test_all_demos_evaluate_cleanly_at_perfect_follow() -> None:
         "demo_b3_2",
 
         "demo_b4_0",
+        "demo_b4_1",
     }
     for r in results:
         assert np.isfinite(r.mean_position_error_m)
