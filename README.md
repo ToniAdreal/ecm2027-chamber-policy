@@ -13,10 +13,10 @@ time, the demo whose first-frame end-effector positions are nearest to the
 robot's observed initial positions (`ecm_policy/multidemo.py`). Selection
 happens only at reset, so a rollout never jumps between demos mid-episode;
 without an observation at reset the first demo is used. The bundled set now
-holds eleven real episodes: four Batch 1 (`demo_0`, `demo_2`, `demo_7`,
+holds twelve real episodes: four Batch 1 (`demo_0`, `demo_2`, `demo_7`,
 `demo_9`), two Batch 2 (`demo_b2_0`, `demo_b2_3`), three Batch 3
-(`demo_b3_0`, `demo_b3_1`, `demo_b3_2`), and two Batch 4
-(`demo_b4_0`, `demo_b4_1`), extracted from eleven
+(`demo_b3_0`, `demo_b3_1`, `demo_b3_2`), and three Batch 4
+(`demo_b4_0`, `demo_b4_1`, `demo_b4_2`), extracted from twelve
 independent recordings of the official dataset
 (`sgeaichallenge/ecm2027_sim_data`).
 

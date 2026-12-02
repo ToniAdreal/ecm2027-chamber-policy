@@ -90,14 +90,15 @@ class MultiDemoSelectionTests(unittest.TestCase):
 
 
 class MultiDemoRealDataTests(unittest.TestCase):
-    def test_from_npz_dir_loads_eleven_real_demos(self):
+    def test_from_npz_dir_loads_twelve_real_demos(self):
         core = MultiDemoCore.from_npz_dir(DATA_DIR)
         self.assertEqual(
             core.demo_names,
             ["demo_0", "demo_2", "demo_7", "demo_9", "demo_b2_0", "demo_b2_3",
-             "demo_b3_0", "demo_b3_1", "demo_b3_2", "demo_b4_0", "demo_b4_1"],
+             "demo_b3_0", "demo_b3_1", "demo_b3_2", "demo_b4_0", "demo_b4_1",
+             "demo_b4_2"],
         )
-        self.assertEqual(core.health()["num_demos"], 11)
+        self.assertEqual(core.health()["num_demos"], 12)
 
     def test_real_demo_selection_picks_exact_source_demo(self):
         core = MultiDemoCore.from_npz_dir(DATA_DIR)
@@ -249,6 +250,37 @@ class MultiDemoRealDataTests(unittest.TestCase):
         core.reset(observation={"eef_pos": demo_b4_1[0, :, 0:3]})
         self.assertEqual(core.selected, "demo_b2_0")
         self.assertEqual(core._cores["demo_b4_1"].gripper_mode, "replay")
+
+    def test_batch4_third_demo_selection_picks_earliest_tied_demo(self):
+        # Batch 4 third recording (demo_b4_2, 5725 steps, same split
+        # eef_pos/eef_quat layout + real gripper channel, released
+        # 2026-11-29 as Roco_ChamberTask/batch4 tarball
+        # ChamberServiceTask_1794204992077781, sha256
+        # a4c8aa8924b147a0f63b70ead6250f4678441be168065d79f538f1f6e70617f0):
+        # its first frame is also bit-identical to the Batch 2 rest pose
+        # (L2 0.0 vs demo_b2_0, demo_b2_3, demo_b3_0, demo_b3_1,
+        # demo_b3_2, demo_b4_0 and demo_b4_1, verified 2026-12-02), so
+        # nearest-start selection ties across all eight and resolves to
+        # the earliest demo (demo_b2_0) per the documented tie rule.
+        # Measured gripper stats: range -0.0017..1.7029, 60.8% closed,
+        # 20 transitions per arm, arms agree 100%.
+        core = MultiDemoCore.from_npz_dir(DATA_DIR)
+        demo_b4_2 = load_ee_poses_npz(DATA_DIR / "demo_b4_2_ee_poses.npz")
+        grip_b4_2 = load_gripper_pos_npz(DATA_DIR / "demo_b4_2_ee_poses.npz")
+        self.assertEqual(demo_b4_2.shape, (5725, 2, 7))
+        self.assertIsNotNone(grip_b4_2)
+        self.assertEqual(grip_b4_2.shape, (5725, 2))
+        b2_0 = load_ee_poses_npz(DATA_DIR / "demo_b2_0_ee_poses.npz")
+        b4_1 = load_ee_poses_npz(DATA_DIR / "demo_b4_1_ee_poses.npz")
+        self.assertEqual(
+            float(np.linalg.norm(b2_0[0, :, 0:3] - demo_b4_2[0, :, 0:3])), 0.0
+        )
+        self.assertEqual(
+            float(np.linalg.norm(b4_1[0, :, 0:3] - demo_b4_2[0, :, 0:3])), 0.0
+        )
+        core.reset(observation={"eef_pos": demo_b4_2[0, :, 0:3]})
+        self.assertEqual(core.selected, "demo_b2_0")
+        self.assertEqual(core._cores["demo_b4_2"].gripper_mode, "replay")
 
     def test_empty_dir_raises(self):
         import tempfile

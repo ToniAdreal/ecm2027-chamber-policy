@@ -135,11 +135,12 @@ class MultiDemoServiceTests(unittest.TestCase):
     def test_health_lists_demos(self):
         status, body = self.request("GET", "/health")
         self.assertEqual(status, 200)
-        self.assertEqual(body["num_demos"], 11)
+        self.assertEqual(body["num_demos"], 12)
         self.assertEqual(
             body["demo_names"],
             ["demo_0", "demo_2", "demo_7", "demo_9", "demo_b2_0", "demo_b2_3",
-             "demo_b3_0", "demo_b3_1", "demo_b3_2", "demo_b4_0", "demo_b4_1"],
+             "demo_b3_0", "demo_b3_1", "demo_b3_2", "demo_b4_0", "demo_b4_1",
+             "demo_b4_2"],
         )
         self.assertEqual(body["selected"], "demo_0")
 
