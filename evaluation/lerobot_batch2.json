@@ -1,0 +1,466 @@
+{
+  "episode": "batch2/ChamberServiceTask_1792554403175855",
+  "inventory": {
+    "dataset": "sgeaichallenge/ecm2027_sim_data",
+    "last_modified": "2026-12-02T05:26:06.000Z",
+    "lerobot_episodes_per_batch": {
+      "batch1": 173,
+      "batch2": 227,
+      "batch3": 200
+    },
+    "lerobot_episodes_total": 600,
+    "batch2_note": "batch2 LeRobot release added 2026-12-01/02; the M24-guessed path .../batch2_lerobot3.0 does not exist, the real path is .../batch2/."
+  },
+  "schema": {
+    "robot_type": "Galbot-Mobile",
+    "codebase_version": "v3.0",
+    "fps": 30,
+    "total_episodes": 1,
+    "total_frames": 7565,
+    "features": {
+      "observation.state": {
+        "dtype": "float32",
+        "shape": [
+          77
+        ],
+        "names": null
+      },
+      "action": {
+        "dtype": "float32",
+        "shape": [
+          20
+        ],
+        "names": null
+      },
+      "episode_index": {
+        "dtype": "int64",
+        "shape": [
+          1
+        ],
+        "names": null
+      },
+      "frame_index": {
+        "dtype": "int64",
+        "shape": [
+          1
+        ],
+        "names": null
+      },
+      "index": {
+        "dtype": "int64",
+        "shape": [
+          1
+        ],
+        "names": null
+      },
+      "task_index": {
+        "dtype": "int64",
+        "shape": [
+          1
+        ],
+        "names": null
+      },
+      "observation.images.first_person_camera_rgb": {
+        "dtype": "video",
+        "shape": [
+          480,
+          640,
+          3
+        ],
+        "names": [
+          "height",
+          "width",
+          "channel"
+        ]
+      },
+      "observation.images.left_hand_camera_rgb": {
+        "dtype": "video",
+        "shape": [
+          224,
+          224,
+          3
+        ],
+        "names": [
+          "height",
+          "width",
+          "channel"
+        ]
+      },
+      "observation.images.right_hand_camera_rgb": {
+        "dtype": "video",
+        "shape": [
+          224,
+          224,
+          3
+        ],
+        "names": [
+          "height",
+          "width",
+          "channel"
+        ]
+      },
+      "timestamp": {
+        "dtype": "float32",
+        "shape": [
+          1
+        ],
+        "names": null
+      }
+    }
+  },
+  "conversion_report": {
+    "name": "ChamberServiceTask_1792554403175855",
+    "source_demo": "demo_7",
+    "source_zip_frames": 12572,
+    "hdf_frames": 7566,
+    "video_start_frame": 5007,
+    "output_frames": 7565,
+    "unavailable_hdf_tail_frames": 1,
+    "state_source": "HDF5 obs/joint_pos",
+    "action_source": "HDF5 actions",
+    "action_alignment_max_error": 0.0,
+    "fps": 30,
+    "schema_revision": 2,
+    "qc": "all parquet values and every decoded video frame verified"
+  },
+  "stats_reproduction": {
+    "observation.state": {
+      "rows": 7565,
+      "dim": 77,
+      "min_max_abs_diff": 0.0,
+      "max_max_abs_diff": 0.0,
+      "reproduces_exactly": true
+    },
+    "action": {
+      "rows": 7565,
+      "dim": 20,
+      "min_max_abs_diff": 0.0,
+      "max_max_abs_diff": 0.0,
+      "reproduces_exactly": true
+    }
+  },
+  "action_layout": {
+    "rows": 7565,
+    "action_dim": 20,
+    "state_dim": 77,
+    "left_quat_norm_min": 0.9999999669058743,
+    "left_quat_norm_max": 1.0000000933977382,
+    "right_quat_norm_min": 0.9999999620111106,
+    "right_quat_norm_max": 1.0000001141376618,
+    "left_quat_unit_norm": true,
+    "right_quat_unit_norm": true,
+    "gripper_left_values": [
+      1.0
+    ],
+    "gripper_right_values": [
+      -1.0,
+      1.0
+    ],
+    "gripper_left_constant": true,
+    "base_mean": [
+      0.0020386851977439026,
+      0.018332679456673096,
+      0.037225194218201786,
+      -0.016853829449710755
+    ],
+    "base_std": [
+      0.2742893857325261,
+      0.25025059275941053,
+      0.3187644008307628,
+      0.3344000551182846
+    ],
+    "timestamp_dt_median": 0.03333282470703125,
+    "frame_index_contiguous": true,
+    "first_frame_left_pos": [
+      0.35018154978752136,
+      0.29853150248527527,
+      0.988533079624176
+    ],
+    "first_frame_right_pos": [
+      0.35047730803489685,
+      -0.2980654835700989,
+      0.9912234544754028
+    ],
+    "state_joint_like_columns": [
+      6,
+      7,
+      8,
+      10,
+      11,
+      12,
+      13,
+      14,
+      15,
+      16,
+      17,
+      18,
+      19,
+      20,
+      21,
+      22,
+      23,
+      24,
+      25,
+      26,
+      27,
+      29,
+      30,
+      31,
+      32,
+      33,
+      34,
+      35,
+      36,
+      37,
+      38,
+      39,
+      40,
+      41,
+      42,
+      43,
+      44,
+      45
+    ],
+    "state_joint_like_count": 38,
+    "quat_order": "wxyz (pinned M21 by code provenance: starter decoupled_wbc_action.py:261 states IsaacLab uses wxyz for the 20-dim action quats; the direct rest-pose comparison vs HDF5 bundles is non-discriminating, see evaluation/lerobot_follow.md)"
+  },
+  "rest_pose_comparison": {
+    "demo_0_ee_poses": {
+      "steps": 7471,
+      "left_l2": 0.8383248929351023,
+      "right_l2": 0.4065813558838445,
+      "demo_first_left": [
+        0.10380563139915466,
+        -0.5023123025894165,
+        1.0156759023666382
+      ],
+      "demo_first_right": [
+        0.7000414729118347,
+        -0.504396915435791,
+        1.0144749879837036
+      ]
+    },
+    "demo_2_ee_poses": {
+      "steps": 5632,
+      "left_l2": 0.8383497878924416,
+      "right_l2": 0.4065448315461821,
+      "demo_first_left": [
+        0.10383288562297821,
+        -0.5023436546325684,
+        1.015766978263855
+      ],
+      "demo_first_right": [
+        0.7000743746757507,
+        -0.5042761564254761,
+        1.0144128799438477
+      ]
+    },
+    "demo_7_ee_poses": {
+      "steps": 7566,
+      "left_l2": 0.838264546268495,
+      "right_l2": 0.4065041029743665,
+      "demo_first_left": [
+        0.10384343564510345,
+        -0.5022619366645813,
+        1.015641212463379
+      ],
+      "demo_first_right": [
+        0.6999696493148804,
+        -0.5043547749519348,
+        1.0145776271820068
+      ]
+    },
+    "demo_9_ee_poses": {
+      "steps": 5122,
+      "left_l2": 0.8382399229008904,
+      "right_l2": 0.40647301579081735,
+      "demo_first_left": [
+        0.10382868349552155,
+        -0.5022329092025757,
+        1.0156031847000122
+      ],
+      "demo_first_right": [
+        0.6999994516372681,
+        -0.5042572021484375,
+        1.0144518613815308
+      ]
+    },
+    "demo_b2_0_ee_poses": {
+      "steps": 4106,
+      "left_l2": 0.8371549950876012,
+      "right_l2": 0.403156201779392,
+      "demo_first_left": [
+        0.10098326206207275,
+        -0.5006734132766724,
+        0.9889823198318481
+      ],
+      "demo_first_right": [
+        0.6990170478820801,
+        -0.5006733536720276,
+        0.988982081413269
+      ]
+    },
+    "demo_b2_3_ee_poses": {
+      "steps": 4022,
+      "left_l2": 0.8371549950876012,
+      "right_l2": 0.403156201779392,
+      "demo_first_left": [
+        0.10098326206207275,
+        -0.5006734132766724,
+        0.9889823198318481
+      ],
+      "demo_first_right": [
+        0.6990170478820801,
+        -0.5006733536720276,
+        0.988982081413269
+      ]
+    },
+    "demo_b3_0_ee_poses": {
+      "steps": 4503,
+      "left_l2": 0.8371549950876012,
+      "right_l2": 0.403156201779392,
+      "demo_first_left": [
+        0.10098326206207275,
+        -0.5006734132766724,
+        0.9889823198318481
+      ],
+      "demo_first_right": [
+        0.6990170478820801,
+        -0.5006733536720276,
+        0.988982081413269
+      ]
+    },
+    "demo_b3_1_ee_poses": {
+      "steps": 5823,
+      "left_l2": 0.8371549950876012,
+      "right_l2": 0.403156201779392,
+      "demo_first_left": [
+        0.10098326206207275,
+        -0.5006734132766724,
+        0.9889823198318481
+      ],
+      "demo_first_right": [
+        0.6990170478820801,
+        -0.5006733536720276,
+        0.988982081413269
+      ]
+    },
+    "demo_b3_2_ee_poses": {
+      "steps": 6163,
+      "left_l2": 0.8371549950876012,
+      "right_l2": 0.403156201779392,
+      "demo_first_left": [
+        0.10098326206207275,
+        -0.5006734132766724,
+        0.9889823198318481
+      ],
+      "demo_first_right": [
+        0.6990170478820801,
+        -0.5006733536720276,
+        0.988982081413269
+      ]
+    },
+    "demo_b4_0_ee_poses": {
+      "steps": 4212,
+      "left_l2": 0.8371549950876012,
+      "right_l2": 0.403156201779392,
+      "demo_first_left": [
+        0.10098326206207275,
+        -0.5006734132766724,
+        0.9889823198318481
+      ],
+      "demo_first_right": [
+        0.6990170478820801,
+        -0.5006733536720276,
+        0.988982081413269
+      ]
+    },
+    "demo_b4_1_ee_poses": {
+      "steps": 5263,
+      "left_l2": 0.8371549950876012,
+      "right_l2": 0.403156201779392,
+      "demo_first_left": [
+        0.10098326206207275,
+        -0.5006734132766724,
+        0.9889823198318481
+      ],
+      "demo_first_right": [
+        0.6990170478820801,
+        -0.5006733536720276,
+        0.988982081413269
+      ]
+    },
+    "demo_b4_2_ee_poses": {
+      "steps": 5725,
+      "left_l2": 0.8371549950876012,
+      "right_l2": 0.403156201779392,
+      "demo_first_left": [
+        0.10098326206207275,
+        -0.5006734132766724,
+        0.9889823198318481
+      ],
+      "demo_first_right": [
+        0.6990170478820801,
+        -0.5006733536720276,
+        0.988982081413269
+      ]
+    }
+  },
+  "trajectory_match": {
+    "lerobot_rows": 7565,
+    "demo_steps": 7566,
+    "frames_compared": 7565,
+    "dropped_demo_tail_frames": 1,
+    "left_pos_l2_max": 2.3414705031155947,
+    "left_pos_l2_mean": 1.5919010159801967,
+    "right_pos_l2_max": 1.80668398867542,
+    "right_pos_l2_mean": 0.8790612833834144,
+    "left_quat_max_abs_diff_wxyz": 1.2885920107364655,
+    "right_quat_max_abs_diff_wxyz": 1.3497897386550903,
+    "left_quat_max_abs_diff_xyzw": 1.1606673002243042,
+    "right_quat_max_abs_diff_xyzw": 1.713194489479065,
+    "quat_order_matches": "undetermined_neither_matches: neither the wxyz nor the xyzw reading matches the bundle, so this episode is a different recording and cannot discriminate the quat order",
+    "nearest_frame_left": {
+      "0": {
+        "nearest_demo_frame": 5,
+        "nearest_l2": 0.836920076302031
+      },
+      "1000": {
+        "nearest_demo_frame": 4,
+        "nearest_l2": 1.0147523210468954
+      },
+      "4000": {
+        "nearest_demo_frame": 4,
+        "nearest_l2": 1.0289417841952546
+      },
+      "7000": {
+        "nearest_demo_frame": 4,
+        "nearest_l2": 1.015771324136368
+      },
+      "7564": {
+        "nearest_demo_frame": 4,
+        "nearest_l2": 0.8928843189058543
+      }
+    },
+    "lerobot_left_pos_min": [
+      0.2739294171333313,
+      0.06947105377912521,
+      0.9662830233573914
+    ],
+    "lerobot_left_pos_max": [
+      0.7081742286682129,
+      0.464492529630661,
+      1.5480015277862549
+    ],
+    "demo_left_pos_min": [
+      -1.7109359502792358,
+      -1.574405312538147,
+      1.000267744064331
+    ],
+    "demo_left_pos_max": [
+      0.10602836310863495,
+      0.36702802777290344,
+      1.5815459489822388
+    ]
+  }
+}
