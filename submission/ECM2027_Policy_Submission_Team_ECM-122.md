@@ -2,8 +2,8 @@
 
 **Team:** TwinTeleop — **Team ID: ECM-122**
 **Team lead:** Toni Adreal — toniadreal11@gmail.com
-**Submission date:** 2026-11-24 (Beijing)
-**Policy version:** v4.3 — multi-demo replay-follow (gripper replay + lagged-follower evaluation + lookahead sweep + observation-noise sweep + noise-robust phase tracking + official gRPC policy client + gripper-threshold sensitivity sweep + issue-#8 scoring analysis, re-derived from the upstream reset-anchor fix; submission defaults lookahead 2, phase advance cap 4, gripper threshold 0.8515; Batch 3 third demo integrated)
+**Submission date:** 2026-12-24 (Beijing) — resubmission, supersedes v4.3 submitted 2026-12-19
+**Policy version:** v4.4 — multi-demo replay-follow (gripper replay + lagged-follower evaluation + lookahead sweep + observation-noise sweep + noise-robust phase tracking + official gRPC policy client + gripper-threshold sensitivity sweep + issue-#8 scoring analysis, re-derived from the upstream reset-anchor fix + LeRobot v30 cross-check + Batch 4 three demos integrated, 12 bundled demos + observation-noise sweep extended to sigma 2 cm at the submission configuration; submission defaults lookahead 2, phase advance cap 4, gripper threshold 0.8515)
 
 ## Where the code lives
 
@@ -11,8 +11,8 @@ Full policy code, tests, and this document are public at:
 
 **https://github.com/ToniAdreal/ecm2027-chamber-policy**
 
-Commit submitted: `e29be4cf64a21196a9e0939f97bd18e984bb2528`
-("ECM 2027 M18: re-derive issue #8 answers from upstream reset-anchor fix (17159e5)", 2026-11-24)
+Commit submitted: `22b01c56e90bffb09fbf552da3e437274746df42`
+("ECM 2027 M26: noise sweep to 2cm, cap4 submission config vs baseline, 1cm anchor reproduces M24", 2026-12-24)
 
 This file is the submission README. The organizers asked for a policy file
 with a detailed README; because the submission form's upload validator
@@ -42,7 +42,7 @@ chamber task in the official simulation (`scene04_1.usd`).
 * It commands the demonstration pose at `phase + lookahead` for both
   arms, as absolute differential-IK pose commands
   (`use_relative_mode=False`, the starter repository's own convention).
-* On Batch 2 and Batch 3 demonstrations it replays the recorded gripper state:
+* On Batch 2, Batch 3 and Batch 4 demonstrations it replays the recorded gripper state:
   `gripper_pos` is the Galbot gripper joint position (0.0 fully open,
   1.703 fully closed), thresholded at the range midpoint 0.8515 into
   the binary gripper action (`< 0` close, `>= 0` open), the starter
@@ -51,13 +51,15 @@ chamber task in the official simulation (`scene04_1.usd`).
   are held at a fixed configurable command. Wheel velocity is
   commanded zero — see the honest limitation in §5.
 
-The bundled set holds nine real episodes: four Batch 1 (`demo_0`, `demo_2`,
-`demo_7`, `demo_9`), two Batch 2 (`demo_b2_0`, `demo_b2_3`), and three Batch 3
-(`demo_b3_0`, `demo_b3_1`, `demo_b3_2`), extracted from nine independent recordings of the official
+The bundled set holds twelve real episodes: four Batch 1 (`demo_0`, `demo_2`,
+`demo_7`, `demo_9`), two Batch 2 (`demo_b2_0`, `demo_b2_3`), three Batch 3
+(`demo_b3_0`, `demo_b3_1`, `demo_b3_2`), and three Batch 4
+(`demo_b4_0`, `demo_b4_1`, `demo_b4_2`), extracted from twelve independent recordings of the official
 dataset `sgeaichallenge/ecm2027_sim_data` (formerly
 `rocochallenge2025/ecm2027_sim_data`; the dataset moved to the
 `sgeaichallenge` organization, last content change 2026-11-20). Episode lengths: 7,471 / 5,632 /
-7,566 / 5,122 / 4,106 / 4,022 / 4,503 / 5,823 / 6,163 steps. Batch 2 files carry the split
+7,566 / 5,122 / 4,106 / 4,022 / 4,503 / 5,823 / 6,163 / 4,212 / 5,263 /
+5,725 steps. Batch 2 files carry the split
 observation terms `obs/eef_pos` + `obs/eef_quat` (composed into the same
 `(T, 2, 7)` shape by the loader) plus a real gripper observation
 `obs/gripper_pos` `(T, 2)`, stored in the `demo_b2_*` bundles. Batch 3
@@ -65,10 +67,10 @@ ships as one `.tar.gz` per recording (each holding a single
 `galbot_success.hdf5`); it uses the same split layout plus a real gripper
 observation, stored in the `demo_b3_0`, `demo_b3_1` and `demo_b3_2` bundles. Batch 3 was released
 2026-11-17, eleven days before the announced 2026-11-28 date; all three Batch 3
-tarballs are now downloaded, extracted, and integrated. (The Batch 3 listing on
-the dataset page has since grown to 200 recordings, last checked 2026-11-24;
-the dataset itself has had no new content since the Batch 3 release
-2026-11-20, and this package integrates the third recording in sequence.)
+tarballs are now downloaded, extracted, and integrated. (Batch 4 has since been released as 300 recordings; this package
+integrates three of them, `demo_b4_0`, `demo_b4_1` and `demo_b4_2`, in
+the same split layout with a real gripper observation. The bundled
+twelve are a subset of the full dataset, not the full set.)
 One honest caveat: Batch 3's first frame is bit-identical to Batch 2's
 rest pose (first-frame L2 difference 0.0 against `demo_b2_0`, `demo_b2_3`,
 `demo_b3_0` and `demo_b3_1`), so nearest-start selection ties across the five and
@@ -115,15 +117,16 @@ publishes, and the gRPC client follows the published protocol.
 
 ## 3. Verification (all CPU-side; this host has no GPU)
 
-* **114 / 114 tests pass** in the repository test suite, measured 2026-11-24
-  in an isolated clone at the submitted commit (100 pass under the system
-  Python; the 14 skipped tests need h5py — 5 Batch 2 layout tests and 9
-  scoring-analysis tests — and pass under the data-sample venv Python,
-  where the full suite runs 105/105 with the 9 gRPC tests skipped — that
-  venv has h5py but no protobuf, and PyPI is unreachable from this host
-  to install it; no single interpreter on this host runs all 114), including:
+* **115 passed, 38 skipped** in the repository test suite (153 tests),
+  measured 2026-12-24 with pytest in an isolated clone at the submitted
+  commit, with the upstream starter repository cloned alongside (one
+  adapter test reads its policy base class) and the user site-packages
+  on PYTHONPATH; the 38 skips are the h5py- and protobuf-dependent
+  subsets on this host. The v4.3 package measured 114 tests at its
+  commit on 2026-11-24; the suite has grown with the Batch 4 and M26
+  work. Coverage includes:
   full-episode rollout integrity (finite 20-dim actions, unit-norm
-  quaternions, replayed gripper state on Batch 2 and Batch 3 demos and
+  quaternions, replayed gripper state on Batch 2, Batch 3 and Batch 4 demos and
   fixed gripper on Batch 1 demos, zero wheels throughout, monotonic phase
   to trajectory end, no mid-episode demo switch), multi-demo selection,
   adapter, service, core, and gripper-threshold tests.
@@ -271,6 +274,35 @@ publishes, and the gRPC client follows the published protocol.
   documented convention and the best noiseless performer. Position
   error is exactly identical across thresholds in every cell, as
   expected (the gripper action does not feed the pose tracker).
+* Batch 4 re-runs of the noise-robust sweep (`evaluation/robust_sweep_b4.md`,
+  `robust_sweep_b4_1.md`, `robust_sweep_b4_2.md`, late November to early
+  December 2026): the six tracker configs re-swept as each Batch 4 demo
+  joined the bundle (10, then 11, then 12 demos). Every prior per-demo
+  row reproduces exactly at each step (480 rows at 11 demos, 528 rows at
+  12 demos), so only the demo-averaged numbers move. Advance cap 4
+  remains the submission default on the full 12-demo set.
+* Observation-noise sweep extended to sigma 2 cm at the submission
+  configuration (`evaluation/noise_2cm_m26.md`, 2026-12-24): cap 4 with
+  lookahead 2 against the uncapped baseline over all 12 bundled demos at
+  `alpha` 0.3 / 0.5, Gaussian observation noise sigma 1 cm / 2 cm, same
+  seed as the earlier sweeps. The sigma 1 cm rows reproduce the M24
+  12-demo numbers exactly (baseline 0.5697 / 0.7235 m, cap 4 0.3995 /
+  0.6135 m mean position error), which anchors the extension. At sigma
+  2 cm cap 4 still beats the baseline at both alphas (0.5564 vs 0.7439 m
+  at `alpha = 0.3`; 0.6773 vs 0.7418 m at `alpha = 0.5`) and keeps
+  higher gripper agreement (62.3% vs 47.4%; 51.4% vs 38.3%), with no
+  stalled demos in any cell. Both configurations degrade substantially
+  at 2 cm, so this bounds sensitivity rather than claiming robustness;
+  the real evaluator's observation noise remains unknown.
+* LeRobot v30 cross-check (`evaluation/lerobot_v30.md`, dataset release
+  last modified 2026-11-26): the organizers' LeRobot-format release
+  (373 episode directories, Batch 1 + Batch 3) was read back
+  independently; its 20-dimensional action layout matches this policy's
+  legacy action layout ([pos + quat] x 2 arms + gripper + base), both
+  quaternions are unit-norm on all frames of the sampled episode, and
+  the published statistics reproduce exactly. This validates the action
+  convention against a second organizer-published source; it is not an
+  evaluation result.
 * Issue-#8 scoring analysis (`tools/analyze_scoring.py`, full table in
   `evaluation/scoring_analysis.md`, 2026-11-23, re-derived 2026-11-24
   from the upstream reset-anchor fix `17159e5`): the 13-point scoring
@@ -314,13 +346,13 @@ publishes, and the gRPC client follows the published protocol.
 ```bash
 git clone https://github.com/ToniAdreal/ecm2027-chamber-policy.git
 cd ecm2027-chamber-policy
-git checkout e29be4cf64a21196a9e0939f97bd18e984bb2528
+git checkout 22b01c56e90bffb09fbf552da3e437274746df42
 pip install -r requirements.txt   # numpy only
-python3 -m pytest tests/ -q      # expect: 100 passed, 14 skipped (the 14
-                                 # need h5py: 5 Batch 2 layout + 9
-                                 # scoring-analysis tests; with h5py
-                                 # installed: 105 passed, 9 skipped —
-                                 # the 9 gRPC tests need protobuf)
+python3 -m pytest tests/ -q      # expect: 115 passed, 38 skipped
+                                 # (measured 2026-12-24 in an isolated
+                                 # clone with the starter repo cloned
+                                 # alongside; skips are the h5py- and
+                                 # protobuf-dependent subsets)
 docker build -t ecm2027-policy . # policy service image
 docker build -f Dockerfile.grpc -t ecm27-policy:latest . # official
                                  # gRPC policy image (build NOT verified
@@ -329,12 +361,14 @@ docker build -f Dockerfile.grpc -t ecm27-policy:latest . # official
 
 Demonstration data is bundled under `data/` (`demo_*_ee_poses.npz`,
 end-effector poses, shape `(T, 2, 7)` = `[x, y, z, qw, qx, qy, qz]` per
-arm; the `demo_b2_*` and `demo_b3_*` bundles also carry the recorded
-`gripper_pos` `(T, 2)`). The extraction tool is under `tools/`; Batch 2
-data was released 2026-11-10 and Batch 3 data was released 2026-11-17
-(all three episodes integrated in this package). The organizer dataset
-has since grown to 800 training episodes (mail of 2026-11-20); the
-bundled 9 demos are a subset, not the full set.
+arm; the `demo_b2_*`, `demo_b3_*` and `demo_b4_*` bundles also carry the
+recorded `gripper_pos` `(T, 2)`). The extraction tool is under
+`tools/`; Batch 2 data was released 2026-11-10, Batch 3 data was
+released 2026-11-17 (all three episodes integrated in this package),
+and three Batch 4 episodes are integrated as well. The organizer
+dataset held 800 training episodes as of the mail of 2026-11-20 and
+has grown since (Batch 4 alone lists 300 recordings); the bundled 12
+demos are a subset, not the full set.
 
 ## 5. Honest limitations
 
@@ -350,7 +384,11 @@ bundled 9 demos are a subset, not the full set.
   closed; demo_b2_3: 6 transitions, 68% closed; demo_b3_0: 14
   transitions per arm, 60.4% closed; demo_b3_1: 24 transitions per
   arm, 65.5% closed, both arms in agreement on every step; demo_b3_2: 20
-  transitions per arm, 51.0% closed, both arms in agreement on every step). The mapping is the
+  transitions per arm, 51.0% closed, both arms in agreement on every step).
+  Batch 4 bundles carry the same channel (demo_b4_0: 10 transitions per
+  arm, 57.4% closed; demo_b4_1: 20 per arm, 57.7% closed; demo_b4_2:
+  20 per arm, 60.8% closed; measured 2026-12-24 at the 0.8515
+  threshold). The mapping is the
   starter repository's own convention (`galbot.py`: gripper joint
   open/close positions 0.0 / 1.703; `action < 0` closes, `>= 0` opens),
   but the official evaluation service has never published its expected
@@ -368,8 +406,13 @@ bundled 9 demos are a subset, not the full set.
 * **Resubmission.** The organizers allow up to five submissions in
   total including resubmissions, before the policy submission deadline
   of **2026-12-30 12:00 SGT**, and email evaluation results within five
-  working days of each submission. The team will resubmit an improved
-  package if evaluation feedback calls for it.
+  working days of each submission. Version 4.3 of this package was
+  submitted on 2026-12-19; organizer feedback on it had not arrived as
+  of 2026-12-24. This v4.4 is the second submission: it pins the
+  current repository head (Batch 4 demos, LeRobot cross-check, and the
+  2 cm noise extension) so the evaluated code matches the documented
+  code. The team will iterate further if evaluation feedback calls for
+  it.
 
 ## 6. Upstream issues filed and answered
 
@@ -408,9 +451,11 @@ https://form.gov.sg/6ae35050aafe2da79edea132 (up to five submissions
 per team including resubmissions; results emailed within five working
 days, with a report where applicable). The image delivery channel is
 therefore published; this PDF remains the human-readable policy
-description, while the Docker image is the submission artifact (its
-build is still unverified on the dev host, which has no Docker, and
-upload still awaits the team lead's go-ahead). Issues #4 (whether
+description, while the Docker image is the submission artifact (the
+Docker build is verified in GitHub Actions CI, M19, but not on the dev
+host, which has no Docker). Version 4.3 of this package was uploaded
+through the form on 2026-12-19; this v4.4 resubmission follows the
+same route. Issues #4 (whether
 scripted / hybrid policies are allowed, and the end-effector pose
 frame), #6 (ranked metric, seeds, submission format before the Docker
 spec) and #8 (which objects are randomized, how the lid-lock and wipe
@@ -430,5 +475,5 @@ say so.
 ---
 
 Team TwinTeleop (ECM-122) — Toni Adreal, toniadreal11@gmail.com.
-Prepared 2026-11-24. Not yet uploaded to the submission form; the file
-is ready for the team lead's go-ahead.
+Prepared 2026-12-24. Resubmission superseding v4.3 (submitted
+2026-12-19).
