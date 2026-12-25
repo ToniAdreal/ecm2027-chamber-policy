@@ -1,0 +1,66 @@
+name: Docker image export (ECM-122 v4.4)
+on:
+  workflow_dispatch:
+jobs:
+  docker-export:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install host test dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install pytest grpcio==1.85.3 protobuf==7.36.2 "numpy>=1.26,<3"
+      - name: Clone the upstream starter
+        run: |
+          git clone https://github.com/rocochallenge/ecm2027_sim_track.git ../ecm2027-sim-track
+          git -C ../ecm2027-sim-track checkout 17159e5
+      - name: Run the test suite
+        run: python -m pytest tests/ -q
+      - name: Build the policy image (linux/amd64)
+        run: docker build --platform linux/amd64 -f Dockerfile.grpc -t ecm27-policy:v4.4 .
+      - name: Boot the container against the fake evaluator
+        run: |
+          python tools/fake_eval_server.py --unix-socket /tmp/ecm-fake.sock --max-steps 4107 > /tmp/fake-server.log 2>&1 &
+          echo $! > /tmp/fake-server.pid
+          for i in $(seq 1 30); do [ -S /tmp/ecm-fake.sock ] && break; sleep 1; done
+          docker run --rm --network host -v /tmp:/tmp -e ECM27_EVAL_ENDPOINT=unix:///tmp/ecm-fake.sock -e ECM_MAX_STEPS=4107 ecm27-policy:v4.4
+          echo "CONTAINER_EXIT=$?"
+          wait "$(cat /tmp/fake-server.pid)" || true
+          cat /tmp/fake-server.log
+      - name: Check the evaluator verdict
+        run: |
+          python - <<'PY'
+          import json, re
+          log = open('/tmp/fake-server.log').read()
+          verdict = json.loads(re.search(r'\{.*\}', log, re.S).group(0))
+          print(verdict)
+          assert verdict['passed'], verdict
+          assert verdict['episodes'] >= 1, verdict
+          assert verdict['steps'] == 4107, verdict
+          assert verdict['violations'] == [], verdict
+          agreement = verdict['gripper_agreement']
+          if isinstance(agreement, dict):
+              assert agreement and all(v >= 0.95 for v in agreement.values()), verdict
+          else:
+              assert agreement >= 0.95, verdict
+          print('DOCKER IMAGE VERIFIED: full episode, no violations')
+          PY
+      - name: Export image tar with checksum
+        run: |
+          mkdir -p export
+          docker save ecm27-policy:v4.4 -o export/ecm27-policy-v4.4.tar
+          cd export
+          sha256sum ecm27-policy-v4.4.tar | tee ecm27-policy-v4.4.tar.sha256
+          ls -lh
+          docker image inspect ecm27-policy:v4.4 --format '{{.Architecture}} {{.Os}} {{.Size}}' | tee image-inspect.txt
+          git -C .. rev-parse HEAD | tee source-commit.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ecm27-policy-v4.4-tar
+          path: export/
+          retention-days: 14
+          compression-level: 0
